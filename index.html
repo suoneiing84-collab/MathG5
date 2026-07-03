@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>កិច្ចការសិស្សគណិតវិទ្យា ថ្នាក់ទី៥</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Koulen&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Koulen', cursive; background-color: #f0fdf4; }
+        .match-box { transition: all 0.3s ease; touch-action: manipulation; }
+        .match-box.selected { border-color: #3b82f6; background-color: #eff6ff; }
+        .match-box.correct { border-color: #22c55e; background-color: #f0fdf4; color: #166534; }
+        .match-box.wrong-locked { border-color: #ef4444; background-color: #fef2f2; color: #991b1b; }
+        #match-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+        input[type="text"], input[type="number"] { font-family: sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen py-5 px-2 md:py-10 md:px-4 text-gray-800">
+    <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-green-400">
+        <!-- Header -->
+        <div class="bg-green-500 text-white py-6 px-4 md:px-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <label for="logoUpload" class="cursor-pointer">
+                    <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-green-200">
+                        <img id="logoPreview" src="https://placehold.co/100x100/green/white?text=Logo" class="w-full h-full object-cover">
+                    </div>
+                    <input type="file" id="logoUpload" class="hidden" accept="image/*" onchange="previewLogo(event)">
+                </label>
+                <h1 class="text-xl md:text-3xl font-bold">កិច្ចការសិស្សគណិតវិទ្យា ថ្នាក់ទី៥</h1>
+            </div>
+            <div class="space-y-2 flex flex-col">
+                <input type="text" id="studentName" placeholder="ឈ្មោះសិស្ស (ខ្មែរ)" oninput="this.value=this.value.replace(/[a-zA-Z0-9]/g, '')" class="px-3 py-1 rounded-lg text-gray-800 w-full md:w-48 text-sm">
+                <input type="text" id="studentClass" placeholder="ថ្នាក់" class="px-3 py-1 rounded-lg text-gray-800 w-full md:w-48 text-sm">
+            </div>
+        </div>
+
+        <div class="p-4 md:p-10 space-y-8">
+            <section class="bg-green-50 rounded-2xl p-4 md:p-6 border-2 border-green-200">
+                <h2 class="text-xl md:text-2xl font-bold text-green-800 mb-4">ផ្នែកទី១៖ បំពេញចម្លើយ</h2>
+                <div id="part1-container" class="space-y-3"></div>
+            </section>
+
+            <section class="bg-blue-50 rounded-2xl p-4 md:p-6 border-2 border-blue-200 relative">
+                <h2 class="text-xl md:text-2xl font-bold text-blue-800 mb-2">ផ្នែកទី២៖ ផ្គូផ្គងចម្លើយ</h2>
+                <p class="text-gray-600 mb-6 text-xs md:text-sm">កំណត់សម្គាល់៖ ចុចលើលំហាត់(ឆ្វេង) រួចចុចលើចម្លើយ(ស្តាំ) ដើម្បីគូសភ្ជាប់។ អាចសាកល្បងបាន 2 ដង។ គូសរួចសូមរក្សាប្រអប់លេខដែលគូសហើយនៅដដែល</p>
+                <div class="relative w-full py-4 min-h-[300px]" id="matching-workspace">
+                    <svg id="match-lines"></svg>
+                    <div class="flex justify-between relative z-20 gap-2">
+                        <div class="w-[45%] flex flex-col space-y-3" id="match-questions"></div>
+                        <div class="w-[45%] flex flex-col space-y-3" id="match-answers"></div>
+                    </div>
+                </div>
+            </section>
+
+            <button onclick="submitData()" class="w-full bg-red-600 text-white py-4 rounded-xl font-bold hover:bg-red-700 transition">បញ្ជូនទៅគ្រូ</button>
+            <button onclick="downloadWorksheet()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">ទាញយកកិច្ចការ (រក្សាទុក Logo)</button>
+        </div>
+    </div>
+
+    <script>
+        const part1Data = [
+            { id: 'p1_1', text: '45231 + 3412', answer: 48643 },
+            { id: 'p1_2', text: '12500 + 4500', answer: 17000 },
+            { id: 'p1_3', text: '73456 + 2132', answer: 75588 },
+            { id: 'p1_4', text: '51020 + 8910', answer: 59930 },
+            { id: 'p1_5', text: '86123 + 3456', answer: 89579 }
+        ];
+
+        function previewLogo(e) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const data = reader.result;
+                document.getElementById('logoPreview').src = data;
+                localStorage.setItem('savedLogo', data);
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        window.onload = () => {
+            const saved = localStorage.getItem('savedLogo');
+            if(saved) document.getElementById('logoPreview').src = saved;
+            renderPart1();
+            renderPart2();
+        };
+
+        function renderPart1() {
+            const container = document.getElementById('part1-container');
+            part1Data.forEach((q, i) => {
+                const div = document.createElement('div');
+                div.className = 'flex flex-wrap items-center gap-2 bg-white p-3 rounded-xl border text-sm md:text-base';
+                div.innerHTML = `${i+1}. ${q.text} = <input type="number" id="in_${q.id}" class="border-2 rounded px-2 w-24"> <button onclick="checkP1('${q.id}', ${q.answer})" class="bg-green-500 text-white px-3 py-1 rounded text-xs md:text-sm">ផ្ទៀងផ្ទាត់</button> <span id="fb_${q.id}"></span>`;
+                container.appendChild(div);
+            });
+        }
+
+        let p1Attempts = {};
+        function checkP1(id, ans) {
+            const val = document.getElementById('in_'+id).value;
+            p1Attempts[id] = (p1Attempts[id] || 0) + 1;
+            const fb = document.getElementById('fb_'+id);
+            if(parseInt(val) === ans) {
+                fb.innerHTML = '✅';
+                document.getElementById('in_'+id).disabled = true;
+            } else if(p1Attempts[id] >= 2) {
+                fb.innerHTML = '❌ (' + ans + ')';
+                document.getElementById('in_'+id).disabled = true;
+            } else {
+                fb.innerHTML = '❌ (នៅ១ដងទៀត)';
+            }
+        }
+
+        const matchQuestions = [
+            { id: 'mq_1', text: '25000 + 4000', ans: 'ma_3' },
+            { id: 'mq_2', text: '18000 - 6000', ans: 'ma_1' },
+            { id: 'mq_3', text: '31000 + 8000', ans: 'ma_5' },
+            { id: 'mq_4', text: '54000 - 4000', ans: 'ma_2' },
+            { id: 'mq_5', text: '72000 + 3000', ans: 'ma_4' }
+        ];
+        const matchAnswers = [
+            { id: 'ma_1', text: '12000' }, { id: 'ma_2', text: '50000' }, { id: 'ma_3', text: '29000' },
+            { id: 'ma_4', text: '75000' }, { id: 'ma_5', text: '39000' }
+        ];
+
+        let selectedQ = null;
+        let attempts = {};
+        let locked = {};
+
+        function renderPart2() {
+            const qC = document.getElementById('match-questions');
+            const aC = document.getElementById('match-answers');
+            matchQuestions.forEach(q => {
+                const el = document.createElement('div');
+                el.className = 'match-box border-2 p-3 rounded-xl cursor-pointer bg-white text-sm md:text-base';
+                el.id = q.id; el.innerText = q.text;
+                el.onclick = () => { if(!locked[q.id]) { if(selectedQ) selectedQ.classList.remove('selected'); selectedQ = el; el.classList.add('selected'); } };
+                qC.appendChild(el);
+            });
+            matchAnswers.forEach(a => {
+                const el = document.createElement('div');
+                el.className = 'match-box border-2 p-3 rounded-xl cursor-pointer bg-white text-sm md:text-base';
+                el.id = a.id; el.innerText = a.text;
+                el.onclick = () => { if(selectedQ) match(selectedQ, el); };
+                aC.appendChild(el);
+            });
+        }
+
+        function match(qEl, aEl) {
+            const q = matchQuestions.find(i => i.id === qEl.id);
+            attempts[q.id] = (attempts[q.id] || 0) + 1;
+            if(q.ans === aEl.id) {
+                drawLine(qEl, aEl, '#22c55e');
+                qEl.classList.add('correct'); qEl.classList.remove('selected');
+                locked[q.id] = true; selectedQ = null;
+            } else if(attempts[q.id] >= 2) {
+                drawLine(qEl, document.getElementById(q.ans), '#ef4444');
+                qEl.classList.add('wrong-locked'); qEl.classList.remove('selected');
+                locked[q.id] = true; selectedQ = null;
+            } else {
+                qEl.classList.remove('selected'); selectedQ = null;
+                alert('ខុសហើយ សូមសាកល្បងម្តងទៀត');
+            }
+        }
+
+        function drawLine(q, a, color) {
+            const svg = document.getElementById('match-lines');
+            const p1 = q.getBoundingClientRect();
+            const p2 = a.getBoundingClientRect();
+            const box = document.getElementById('matching-workspace').getBoundingClientRect();
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", p1.left - box.left + p1.width);
+            line.setAttribute("y1", p1.top - box.top + p1.height/2);
+            line.setAttribute("x2", p2.left - box.left);
+            line.setAttribute("y2", p2.top - box.top + p2.height/2);
+            line.setAttribute("stroke", color);
+            line.setAttribute("stroke-width", "4");
+            svg.appendChild(line);
+        }
+
+        function submitData() {
+            const data = {
+                name: document.getElementById('studentName').value,
+                class: document.getElementById('studentClass').value,
+                part1: p1Attempts,
+                part2: attempts
+            };
+            
+            // ប្តូរ URL នេះជាមួយ WEB APP URL ដែលទទួលបានពី Google Apps Script
+            const url = 'https://script.google.com/macros/s/AKfycbza2V92MCqGtVQ8sqFvvSuBPATFJI-tpOYXMowqSskC4uOsK2xB-AP-CqkRzgaSM616KA/exechttps://script.google.com/macros/s/AKfycbza2V92MCqGtVQ8sqFvvSuBPATFJI-tpOYXMowqSskC4uOsK2xB-AP-CqkRzgaSM616KA/exec'; 
+            
+            fetch(url, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(data)
+            }).then(() => alert('បានបញ្ជូនដោយជោគជ័យ!'));
+        }
+
+        function downloadWorksheet() {
+            const html = document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'កិច្ចការគណិតវិទ្យា.html';
+            a.click();
+        }
+    </script>
+</body>
+</html>
